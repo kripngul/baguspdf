@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OlahPDF — contoh desain 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700;800&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ef,#121418);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#5a606c,#a3a9b4);--line:light-dark(#e3ded6,#2a2e36);
+--card:light-dark(#ffffffcc,#1a1d23cc);--acc:light-dark(#c8282a,#ff6b5e);--sc:var(--acc)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.top{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;gap:22px;padding:14px max(4vw,16px);
+  background:linear-gradient(var(--bg) 40%,transparent)}
+.logo{display:flex;align-items:center;gap:9px;font:800 20px/1 "Inter Tight",sans-serif;text-decoration:none}
+.logo i{width:26px;height:30px;border-radius:5px;background:var(--acc);position:relative;display:block}
+.logo i::after{content:"";position:absolute;right:0;top:0;border:7px solid;border-color:var(--bg) var(--bg) transparent transparent}
+.top nav{display:flex;gap:20px;font-size:14px;font-weight:500;color:var(--mute)}
+.top nav a{text-decoration:none}.top nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font:600 15px/1 Inter,sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.top .btn{margin-left:auto;padding:9px 16px;font-size:14px}
+
+/* cerita 3D */
+.story{height:600vh;position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fallback{position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 55%,color-mix(in srgb,var(--acc) 18%,transparent),transparent)}
+.panel{position:absolute;left:max(5vw,18px);top:50%;width:min(470px,44vw);transform:translateY(-44%);opacity:0;pointer-events:none;
+  transition:opacity .5s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.panel.on{opacity:1;transform:translateY(-50%);pointer-events:auto}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sc);margin-bottom:16px}
+.eyebrow::before{content:"";width:22px;height:2px;background:currentColor}
+.panel h1,.panel h2{font:800 clamp(34px,5vw,64px)/1.02 "Inter Tight",sans-serif;letter-spacing:-.025em;margin:0 0 16px;text-wrap:balance}
+.panel em{font-style:normal;color:var(--sc)}
+.panel p{color:var(--mute);font-size:18px;margin:0 0 22px;max-width:40ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{padding:8px 13px;border-radius:999px;background:var(--card);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:500;text-decoration:none}
+.chips a:hover{box-shadow:inset 0 0 0 1.5px var(--sc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.dots{position:absolute;right:max(3vw,14px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:5}
+.dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer;transition:background .2s,transform .2s}
+.dots button.on{background:var(--acc);transform:scale(1.35)}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .4s}
+.hint i{width:20px;height:32px;border:2px solid var(--mute);border-radius:12px;position:relative}
+.hint i::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--mute);animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+
+/* daftar alat */
+.tools{max-width:1180px;margin:0 auto;padding:90px max(5vw,16px) 80px}
+.tools h2{font:800 clamp(28px,3.6vw,42px)/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.tools>p{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.card{--c:var(--acc);display:block;padding:20px;border-radius:18px;background:light-dark(#fff,#1a1d23);box-shadow:0 1px 0 var(--line),0 10px 30px -22px #0005;
+  text-decoration:none;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px) rotateX(4deg);box-shadow:0 1px 0 var(--line),0 22px 40px -22px var(--c)}
+.card span{display:inline-block;width:38px;height:6px;border-radius:3px;background:var(--c);margin-bottom:14px}
+.card b{display:block;font:700 18px/1.2 "Inter Tight",sans-serif;margin-bottom:4px}.card small{color:var(--mute);font-size:14px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 40px}
+
+@media (max-width:760px){
+  .top nav{display:none}
+  .panel{left:18px;right:18px;width:auto;top:84px;transform:translateY(12px)}
+  .panel.on{transform:none}
+  .panel p{font-size:16px;margin-bottom:16px}
+  .dots{right:10px}
+}
+@media (prefers-reduced-motion:reduce){.panel,.btn,.card{transition:none}.hint i::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#"><i></i>OlahPDF</a>
+  <nav><a href="#alat">Semua alat</a><a href="#s1">Konversi</a><a href="#s4">AI</a></nav>
+  <a class="btn" href="#alat">Mulai gratis</a>
+</header>
+
+<section class="story" id="story" aria-label="Kenalan dengan OlahPDF">
+  <div class="stage">
+    <div class="fallback" id="fb" hidden></div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+
+    <div class="panel on" id="s0" style="--sc:#c8282a">
+      <div class="eyebrow">Alat PDF gratis</div>
+      <h1>Semua alat PDF, <em>langsung</em> di browser.</h1>
+      <p>Tanpa daftar, tanpa watermark. File diproses di perangkat Anda sendiri.</p>
+      <div class="cta"><a class="btn" href="#alat">Pilih alat</a><a class="btn ghost" href="#s4">Tanya AI</a></div>
+    </div>
+    <div class="panel" id="s1" style="--sc:#2f6fd6">
+      <div class="eyebrow">Konversi</div>
+      <h2>PDF jadi Word. <em>Word jadi PDF.</em></h2>
+      <p>Ubah dokumen bolak-balik dalam hitungan detik, termasuk gambar ke PDF dan PDF ke JPG.</p>
+      <div class="chips"><a href="#">PDF ke Word</a><a href="#">Word ke PDF</a><a href="#">Gambar ke PDF</a><a href="#">PDF ke JPG</a></div>
+    </div>
+    <div class="panel" id="s2" style="--sc:#d8342c">
+      <div class="eyebrow">Atur halaman</div>
+      <h2>Gabung, pisah, <em>urutkan.</em></h2>
+      <p>Satukan beberapa PDF, pecah per halaman, hapus, putar, atau susun ulang cukup dengan diseret.</p>
+      <div class="chips"><a href="#">Gabung PDF</a><a href="#">Pisah PDF</a><a href="#">Urutkan halaman</a><a href="#">Kompres</a></div>
+    </div>
+    <div class="panel" id="s3" style="--sc:#7a4bc4">
+      <div class="eyebrow">Edit &amp; keamanan</div>
+      <h2>Tanda tangan, lalu <em>kunci.</em></h2>
+      <p>Bubuhkan tanda tangan atau cap, lalu lindungi PDF dengan sandi AES-256.</p>
+      <div class="chips"><a href="#">Tanda tangan</a><a href="#">Kunci PDF</a><a href="#">Buka kunci</a><a href="#">e-Meterai</a></div>
+    </div>
+    <div class="panel" id="s4" style="--sc:#d23a82">
+      <div class="eyebrow">OCR &amp; AI</div>
+      <h2>Scan jadi teks. <em>Tanya AI.</em></h2>
+      <p>Foto dokumen diubah jadi teks yang bisa diedit, lalu minta AI meringkas atau menjawab isinya.</p>
+      <div class="chips"><a href="#">OCR scan ke teks</a><a href="#">Tanya AI</a></div>
+    </div>
+    <div class="panel" id="s5" style="--sc:#c8282a">
+      <div class="eyebrow">Semua di satu tempat</div>
+      <h2>Siap <em>mulai?</em></h2>
+      <p>20+ alat PDF, gratis dan bisa dipakai di HP.</p>
+      <div class="cta"><a class="btn" href="#alat">Lihat semua alat</a></div>
+    </div>
+
+    <nav class="dots" id="dots" aria-label="Bagian"></nav>
+    <div class="hint" id="hint"><i></i>Gulir untuk menjelajah</div>
+  </div>
+</section>
+
+<section class="tools" id="alat">
+  <h2>Semua alat</h2>
+  <p>Pilih alat, unggah file, selesai.</p>
+  <div class="grid">
+    <a class="card" style="--c:#2f6fd6" href="#"><span></span><b>PDF ke Word</b><small>Jadikan PDF dokumen yang bisa diedit.</small></a>
+    <a class="card" style="--c:#2f6fd6" href="#"><span></span><b>Word ke PDF</b><small>Ubah .docx menjadi PDF rapi.</small></a>
+    <a class="card" style="--c:#d8342c" href="#"><span></span><b>Gabung PDF</b><small>Satukan beberapa PDF.</small></a>
+    <a class="card" style="--c:#d8342c" href="#"><span></span><b>Urutkan halaman</b><small>Susun ulang dengan diseret.</small></a>
+    <a class="card" style="--c:#0b7a75" href="#"><span></span><b>Kompres PDF</b><small>Perkecil ukuran file.</small></a>
+    <a class="card" style="--c:#7a4bc4" href="#"><span></span><b>Tanda tangan</b><small>Gambar, ketik, atau cap.</small></a>
+    <a class="card" style="--c:#c98a12" href="#"><span></span><b>Kunci PDF</b><small>Sandi AES-256.</small></a>
+    <a class="card" style="--c:#d23a82" href="#"><span></span><b>Tanya AI</b><small>Ringkas dan tanyakan isi dokumen.</small></a>
+  </div>
+</section>
+<footer>Contoh desain 3D — OlahPDF</footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const N = 6;
+const panels = [...document.querySelectorAll('.panel')];
+const dotsEl = document.getElementById('dots');
+const story = document.getElementById('story');
+const hint = document.getElementById('hint');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const titles = ['Mulai', 'Konversi', 'Atur halaman', 'Tanda tangan & kunci', 'OCR & AI', 'Semua alat'];
+
+// ---- scroll -> bagian aktif ----
+function jump(i) {
+  const range = story.offsetHeight - innerHeight;
+  scrollTo({ top: story.offsetTop + range * (i / (N - 1)), behavior: reduce ? 'auto' : 'smooth' });
+}
+titles.forEach((t, i) => {
+  const b = document.createElement('button');
+  b.setAttribute('aria-label', t); b.title = t;
+  b.onclick = () => jump(i);
+  dotsEl.appendChild(b);
+});
+document.querySelectorAll('a[href^="#s"]').forEach(a => a.addEventListener('click', e => {
+  const i = +a.getAttribute('href').slice(2); if (i >= 0 && i < N) { e.preventDefault(); jump(i); }
+}));
+let pTarget = 0, active = -1;
+function readScroll() {
+  const r = story.getBoundingClientRect();
+  const f = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+  pTarget = f * (N - 1);
+  const idx = Math.round(pTarget);
+  if (idx !== active) {
+    active = idx;
+    panels.forEach((p, i) => p.classList.toggle('on', i === idx));
+    [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i === idx));
+  }
+  hint.style.opacity = pTarget > 0.15 ? 0 : 1;
+}
+addEventListener('scroll', readScroll, { passive: true });
+readScroll();
+
+// ---- 3D ----
+const canvas = document.getElementById('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+catch (e) { canvas.hidden = true; document.getElementById('fb').hidden = false; throw e; }
+const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760;
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+
+scene.add(new THREE.HemisphereLight(0xffffff, dark ? 0x30343c : 0xd9d2c7, dark ? 1.6 : 2.1));
+const sun = new THREE.DirectionalLight(0xfff4e6, dark ? 2.2 : 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(lowEnd ? 1024 : 2048, lowEnd ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+// warna
+const C = {
+  white: 0xf6f3ee, wall: dark ? 0xdcd6cc : 0xefe9e1, floor: 0xfbf9f5, grey: 0xc9c3ba, dark: 0x2a2d34,
+  red: 0xd8342c, blue: 0x2f6fd6, purple: 0x7a4bc4, amber: 0xe09a1a, pink: 0xd23a82, teal: 0x0b8a84, skin: 0xe8b48f, wood: 0xd9b48a,
+};
+const mats = {};
+const mat = (c, o = {}) => (mats[c + JSON.stringify(o)] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0, ...o }));
+function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene, o) {
+  const m = new THREE.Mesh(geo, mat(color, o));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+const box = (w, h, d, c, x, y, z, p, o) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, p, o);
+const cyl = (r, h, c, x, y, z, p, seg = 24, o) => mesh(new THREE.CylinderGeometry(r, r, h, seg), c, x, y + h / 2, z, p, o);
+
+// tekstur dokumen
+const texCache = {};
+function docTex(label, color, extra) {
+  const k = label + color + (extra || '');
+  if (texCache[k]) return texCache[k];
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 330;
+  const g = cv.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 330);
+    g.fillStyle = color; g.fillRect(0, 0, 256, 74);
+    g.fillStyle = '#fff'; g.font = '800 46px "Inter Tight", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText(label, 22, 39);
+    g.fillStyle = '#d9dbe0';
+    for (let i = 0; i < 8; i++) g.fillRect(22, 100 + i * 24, i % 3 === 2 ? 130 : 212, 10);
+    if (extra === 'sign') { g.font = '64px "Great Vibes", cursive'; g.fillStyle = '#1f3fa8'; g.fillText('Tanda', 40, 290); }
+  };
+  draw();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.userData.draw = draw;
+  return (texCache[k] = t);
+}
+function paper(label, color, parent, extra, s = 1) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 0.03, 1.16 * s), mat(0xffffff));
+  base.castShadow = base.receiveShadow = true; g.add(base);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.9 * s, 1.16 * s), new THREE.MeshStandardMaterial({ map: docTex(label, color, extra), roughness: 0.9 }));
+  face.rotation.x = -Math.PI / 2; face.position.y = 0.017; g.add(face);
+  g.userData.face = face;
+  parent.add(g); return g;
+}
+function person(color, x, z, parent, rot = 0) {
+  const g = new THREE.Group();
+  mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 12), color, 0, 0.65, 0, g);
+  mesh(new THREE.SphereGeometry(0.24, 16, 12), C.skin, 0, 1.45, 0, g);
+  mesh(new THREE.SphereGeometry(0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), C.dark, 0, 1.5, 0, g);
+  g.position.set(x, 0.3, z); g.rotation.y = rot; parent.add(g); return g;
+}
+function room(i, accent) {
+  const g = new THREE.Group(); g.position.set(i * 18, 0, 0); scene.add(g);
+  box(12, 0.5, 12, C.floor, 0, -0.2, 0, g);
+  box(12, 0.06, 0.4, accent, 0, 0.3, 5.8, g);            // garis aksen depan
+  box(12, 4.2, 0.35, C.wall, 0, 0.3, -5.83, g);           // dinding belakang
+  box(0.35, 4.2, 12, C.wall, -5.83, 0.3, 0, g);           // dinding kiri
+  box(3.2, 1.8, 0.05, accent, 1.5, 2.0, -5.64, g, { roughness: 0.5 }); // papan warna di dinding
+  return g;
+}
+const anim = [];
+
+// 0 — meja kerja PDF
+{
+  const g = room(0, C.red);
+  box(4.2, 0.18, 2.2, C.wood, 0.5, 1.5, -1.5, g);
+  for (const [x, z] of [[-1.4, -2.4], [2.4, -2.4], [-1.4, -0.6], [2.4, -0.6]]) box(0.14, 1.5, 0.14, C.dark, x, 0.3 - 0.0, z, g);
+  box(1.5, 0.06, 1, C.dark, 0.9, 1.68, -1.5, g);
+  const scr = box(1.5, 0.95, 0.05, C.dark, 0.9, 1.72, -2.0, g); scr.rotation.x = -0.18;
+  box(1.36, 0.8, 0.01, C.red, 0.9, 1.8, -1.97, g, { emissive: C.red, emissiveIntensity: 0.35 }).rotation.x = -0.18;
+  for (let k = 0; k < 5; k++) { const p = paper('PDF', '#d8342c', g); p.position.set(-0.9 + k * 0.02, 1.71 + k * 0.035, -1.3); p.rotation.y = k * 0.12 - 0.2; }
+  cyl(0.9, 0.06, C.grey, -3.2, 0.3, 2.6, g); const plant = cyl(0.3, 0.7, C.white, -3.2, 0.36, 2.6, g);
+  mesh(new THREE.SphereGeometry(0.6, 12, 10), C.teal, -3.2, 1.55, 2.6, g);
+  person(C.red, 3.4, 1.4, g, -0.9);
+  const big = paper('PDF', '#d8342c', g, null, 2.4);
+  big.position.set(1.4, 4.4, 1.6); big.rotation.order = 'YXZ';
+  anim.push(t => { big.rotation.set(1.0 + Math.sin(t * 0.8) * 0.08, Math.PI / 4 + Math.sin(t * 0.6) * 0.35, 0); big.position.y = 4.4 + Math.sin(t * 1.3) * 0.25; });
+}
+// 1 — mesin konversi
+{
+  const g = room(1, C.blue);
+  box(9, 0.5, 1.6, C.dark, 0, 0.3, 0.6, g);
+  for (let k = -4; k <= 4; k++) cyl(0.12, 1.6, C.grey, k, 0.8, 0.6, g, 10).rotation.x = Math.PI / 2;
+  const mach = box(2.4, 2.6, 2.4, C.blue, 0, 0.8, 0.6, g, { roughness: 0.45 });
+  box(0.5, 0.5, 0.05, 0xffffff, 0.55, 2.7, 1.83, g, { emissive: 0x9fd3ff, emissiveIntensity: 1 });
+  box(0.5, 0.5, 0.05, 0xffffff, -0.15, 2.7, 1.83, g, { emissive: 0xffb0a8, emissiveIntensity: 1 });
+  const pages = [];
+  for (let k = 0; k < 5; k++) pages.push(paper('PDF', '#d8342c', g));
+  const texPdf = docTex('PDF', '#d8342c'), texDoc = docTex('DOCX', '#2f6fd6');
+  anim.push(t => pages.forEach((p, k) => {
+    const u = ((t * 0.18 + k / 5) % 1);
+    const x = -4.3 + u * 8.6;
+    p.position.set(x, 1.33 + (Math.abs(x) < 1.3 ? -1 : 0), 0.6);
+    p.visible = Math.abs(x) > 1.25;
+    p.rotation.y = 0;
+    p.userData.face.material.map = x > 0 ? texDoc : texPdf;
+  }));
+  person(C.blue, -3.6, 3.2, g, 0.6); person(C.amber, 3.2, 3.6, g, -0.4);
+}
+// 2 — susun halaman
+{
+  const g = room(2, C.red);
+  box(5, 1.1, 2.6, C.white, 0, 0.3, -1.6, g);
+  const pages = [];
+  for (let k = 0; k < 6; k++) pages.push(paper(String(k + 1), '#d8342c', g, null, 1.5));
+  anim.push(t => pages.forEach((p, k) => {
+    const a = t * 0.45 + k * (Math.PI * 2 / 6);
+    const lift = (Math.sin(t * 0.9) + 1) / 2; // 0 = tersusun, 1 = berputar
+    const r = 2.6 * lift;
+    p.position.set(Math.cos(a) * r, 1.45 + k * 0.05 * (1 - lift) + (2.2 + Math.sin(a * 2) * 0.3) * lift, -1.0 + Math.sin(a) * r * 0.8);
+    p.rotation.set(1.05 * lift, (Math.PI / 4 + Math.sin(a) * 0.4) * lift, 0);
+  }));
+  pages.forEach(pg => { pg.rotation.order = 'YXZ'; });
+  for (let k = 0; k < 3; k++) { const st = paper('PDF', '#d8342c', g); st.position.set(3.6, 0.32 + k * 0.035, 2.6); }
+  person(C.dark, -3.2, 2.4, g, 0.8);
+}
+// 3 — tanda tangan & brankas
+{
+  const g = room(3, C.purple);
+  box(3.4, 1.3, 2.2, C.white, -1.6, 0.3, -1.6, g);
+  const doc = paper('PDF', '#7a4bc4', g, 'sign', 2); doc.position.set(-1.6, 1.62, -1.5); doc.rotation.y = 0.2;
+  const pen = new THREE.Group(); g.add(pen);
+  mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 12), C.dark, 0, 0.65, 0, pen);
+  mesh(new THREE.ConeGeometry(0.07, 0.2, 12), C.amber, 0, -0.1, 0, pen).rotation.x = Math.PI;
+  anim.push(t => { pen.position.set(-2.1 + Math.sin(t * 1.6) * 0.6, 1.85 + Math.abs(Math.sin(t * 3.2)) * 0.08, -1.0 + Math.cos(t * 3.2) * 0.12); pen.rotation.set(0.3, 0, -0.4); });
+  const safe = box(2.4, 2.6, 2.2, C.dark, 2.6, 0.3, -2.4, g, { roughness: 0.4, metalness: 0.3 });
+  const door = cyl(0.75, 0.12, C.amber, 2.6, 1.5, -1.25, g, 32, { roughness: 0.35, metalness: 0.4 }); door.rotation.x = Math.PI / 2;
+  const handle = box(1.1, 0.12, 0.12, C.white, 2.6, 1.55, -1.12, g);
+  anim.push(t => { handle.rotation.z = t * 0.8; });
+  const lock = new THREE.Group(); g.add(lock);
+  mesh(new THREE.BoxGeometry(1, 0.85, 0.45), C.amber, 0, 0, 0, lock, { roughness: 0.35, metalness: 0.3 });
+  const sh = mesh(new THREE.TorusGeometry(0.32, 0.09, 10, 24, Math.PI), C.grey, 0, 0.42, 0, lock, { metalness: 0.6, roughness: 0.3 });
+  anim.push(t => { lock.position.set(1.4, 3.9 + Math.sin(t * 1.4) * 0.2, 1.2); lock.rotation.y = Math.sin(t * 0.7) * 0.5; sh.position.y = 0.42 + Math.max(0, Math.sin(t * 0.9)) * 0.18; });
+  person(C.purple, 0.6, 2.8, g, 2.8);
+}
+// 4 — scanner & AI
+{
+  const g = room(4, C.pink);
+  box(3.6, 0.9, 2.6, C.white, -1.4, 0.3, -1.4, g);
+  box(3.2, 0.06, 2.2, 0x9fb7c9, -1.4, 1.2, -1.4, g, { roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.8 });
+  const scanned = paper('SCAN', '#d23a82', g, null, 1.5); scanned.position.set(-1.4, 1.27, -1.4);
+  const bar = box(0.18, 0.12, 2.3, 0xffffff, -1.4, 1.3, -1.4, g, { emissive: C.pink, emissiveIntensity: 2.2 });
+  anim.push(t => { bar.position.x = -1.4 + Math.sin(t * 1.4) * 1.5; });
+  // robot AI
+  const bot = new THREE.Group(); g.add(bot);
+  mesh(new THREE.CapsuleGeometry(0.55, 0.6, 6, 16), C.white, 0, 0.9, 0, bot);
+  const head = mesh(new THREE.BoxGeometry(1.1, 0.8, 0.9), C.white, 0, 2.0, 0, bot);
+  mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), C.dark, 0, 2.0, 0.46, bot);
+  for (const x of [-0.2, 0.2]) mesh(new THREE.SphereGeometry(0.08, 10, 8), 0xffffff, x, 2.02, 0.5, bot, { emissive: C.pink, emissiveIntensity: 2 });
+  mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6), C.grey, 0, 2.6, 0, bot);
+  mesh(new THREE.SphereGeometry(0.1, 10, 8), C.pink, 0, 2.82, 0, bot, { emissive: C.pink, emissiveIntensity: 1 });
+  bot.position.set(2.6, 0.3, 0.6); bot.rotation.y = -0.6;
+  anim.push(t => { bot.position.y = 0.35 + Math.sin(t * 2) * 0.08; head.rotation.y = Math.sin(t * 0.8) * 0.35; });
+  // gelembung chat
+  const bubbles = [];
+  for (let k = 0; k < 3; k++) {
+    const b = new THREE.Group(); g.add(b);
+    mesh(new THREE.BoxGeometry(1.5 - k * 0.2, 0.6, 0.12), k === 1 ? C.pink : 0xffffff, 0, 0, 0, b, { roughness: 0.5 });
+    for (let d = 0; d < 3; d++) mesh(new THREE.SphereGeometry(0.07, 8, 6), k === 1 ? 0xffffff : C.pink, -0.25 + d * 0.25, 0, 0.07, b);
+    bubbles.push(b);
+  }
+  anim.push(t => bubbles.forEach((b, k) => { b.position.set(1.2 + k * 0.9, 3.7 + k * 0.75 + Math.sin(t * 1.5 + k) * 0.12, 0.8 - k * 0.6); b.rotation.y = -0.6; }));
+  person(C.pink, -3.6, 2.6, g, 0.9);
+}
+// jalur antar ruang
+for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) box(1.2, 0.2, 1.6, C.floor, i * 18 + 7.5 + k * 1.5, -0.05, 2.5, scene);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: dark ? 0.35 : 0.1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.21; ground.receiveShadow = true; scene.add(ground);
+
+// kamera per bagian: [x, y, z, ukuran pandang]
+const keys = [[0.2, 2.0, 0, 16], [18, 1.2, 0.4, 15], [36, 1.6, 0, 15], [54, 1.4, -0.3, 15], [72, 1.4, 0, 15], [36, 1, 0, 44]];
+const dir = new THREE.Vector3(1, 0.92, 1).normalize();
+const up = new THREE.Vector3(0, 1, 0);
+const tgt = new THREE.Vector3(), right = new THREE.Vector3(), camUp = new THREE.Vector3(), fwd = new THREE.Vector3();
+let p = 0, W = 0, H = 0;
+const ease = x => x * x * (3 - 2 * x);
+function resize() {
+  W = canvas.clientWidth; H = canvas.clientHeight;
+  renderer.setSize(W, H, false);
+}
+addEventListener('resize', resize); resize();
+
+let visible = true;
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(story);
+
+const clock = new THREE.Clock();
+let t = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!visible) return;
+  t += reduce ? 0 : dt;
+  p += reduce ? (pTarget - p) : (pTarget - p) * Math.min(1, dt * 4.5);
+  const i0 = Math.min(N - 2, Math.floor(p)), f = ease(Math.min(1, p - i0));
+  const a = keys[i0], b = keys[i0 + 1];
+  tgt.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f);
+  let size = a[3] + (b[3] - a[3]) * f;
+  if (i0 < N - 2) size *= 1 + 0.32 * Math.sin(Math.PI * f);   // kamera "terbang" naik di antara ruang
+  const aspect = W / H, wide = aspect > 1.05;
+  if (!wide) size *= 1.55;
+  fwd.copy(dir).negate();
+  right.crossVectors(fwd, up).normalize();
+  camUp.crossVectors(right, fwd).normalize();
+  const shiftOverview = Math.max(0, p - (N - 2));             // di bagian akhir objek di tengah
+  if (wide) tgt.addScaledVector(right, -size * aspect * (0.18 + 0.06 * shiftOverview));
+  else tgt.addScaledVector(camUp, size * 0.2);
+  cam.left = -size * aspect / 2; cam.right = size * aspect / 2; cam.top = size / 2; cam.bottom = -size / 2;
+  cam.updateProjectionMatrix();
+  cam.position.copy(tgt).addScaledVector(dir, 80);
+  cam.lookAt(tgt);
+  sun.position.set(tgt.x + 9, 18, tgt.z + 7); sun.target.position.copy(tgt);
+  Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size });
+  sun.shadow.camera.updateProjectionMatrix();
+  for (const fn of anim) fn(t);
+  renderer.render(scene, cam);
+}
+frame();
+// gambar ulang tulisan di kertas setelah font selesai dimuat
+document.fonts && Promise.all([document.fonts.load('800 46px "Inter Tight"'), document.fonts.load('64px "Great Vibes"')]).catch(() => {}).then(() => {
+  for (const k in texCache) { texCache[k].userData.draw(); texCache[k].needsUpdate = true; }
+});
+</script>
+</body>
+</html>

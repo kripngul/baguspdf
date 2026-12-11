@@ -1,0 +1,14 @@
+# folder lokal & cache
+.claude/
+.wrangler/
+deploy/.wrangler/
+node_modules/
+deploy/www/tmp/
+
+# hasil build (dibuat ulang oleh: node deploy/build.mjs)
+deploy/public/
+
+# rahasia
+.env
+.dev.vars
+*.local.json

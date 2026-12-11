@@ -1,0 +1,32 @@
+name = "baguspdf"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+workers_dev = true
+routes = [{ pattern = "baguspdf.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*", "/google346addea795f4da7.html"]
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]
+
+[vars]
+# Nama model Gemini. "latest" otomatis mengikuti versi terbaru dari Google.
+GEMINI_MODEL = "gemini-flash-latest"
+GEMINI_MODEL_FAST = "gemini-flash-lite-latest"
+# Domain lain yang boleh memakai AI (pisahkan koma), mis. "https://olahpdf.com"
+ALLOWED_ORIGINS = ""
+
+# Batas AI: per pengunjung per menit, per pengunjung per hari, dan total per hari
+LIMIT_MINUTE = "8"
+LIMIT_DAY = "60"
+LIMIT_TOTAL = "1000"
