@@ -292,7 +292,7 @@ async function mdDocx(text,title){await need('docx');const D=docx,runs=s=>s.spli
 
 /* asisten pencari alat */
 const KW=[['pas-foto',/pas ?foto|\b[234] ?[x×] ?[346]\b|(latar|background|backgro?und|bg)( belakang)? (foto )?(jadi |ke )?(merah|biru|putih)|(foto|latar) (merah|biru)|foto (ijazah|cpns|lamaran|formal|resmi|skck)|ganti (latar|background)|hapus (latar|background)/i],['pdf-ke-excel',/pdf.*\b(ke|jadi|menjadi|to)\s*(excel|xlsx?|spreadsheet)|(tabel|rekening koran|mutasi).*(pdf.*)?\b(ke|jadi|menjadi|to)\s*excel/i],['excel-ke-word',/(excel|xlsx?|spreadsheet).*\b(ke|jadi|menjadi|to)\s*(word|docx?)/i],['excel-ke-pdf',/excel|xlsx?|spreadsheet/i],['powerpoint-ke-word',/(power ?point|pptx?|presentasi|slide).*\b(ke|jadi|menjadi|to)\s*(word|docx?)/i],['powerpoint-ke-pdf',/power ?point|pptx?|presentasi/i],['e-meterai',/mat?e?rai|meterai/i],['buka-kunci',/buka.*(kunci|sandi|password|proteksi)|(sandi|password).*\bbuka|lupa (kata )?(sandi|password)|hapus (kata )?(sandi|password)|lepas (kata )?(sandi|password)|unlock/i],
- ['kunci-pdf',/kunci|password|sandi|amankan|proteksi|lindungi|enkrip/i],['ocr',/\bocr\b|scan.*(teks|ketik|word|edit|salin)|hasil scan|foto.*(teks|ketik|salin)|salin teks|ambil teks/i],
+ ['kunci-pdf',/kunci|password|sandi|amankan|proteksi|lindungi|enkrip/i],['ocr',/\bocr\b|scan.*(teks|ketik|word|excel|edit|salin)|hasil scan|foto.*(teks|ketik|salin|excel|tabel)|salin teks|ambil teks/i],
  ['tanda-tangan',/tanda ?tangan|\bttd\b|paraf|sign|stempel|cap (perusahaan|kantor|basah)/i],['susun-halaman',/urut|susun|pindah(kan)? halaman|ekstrak|atur ulang halaman|tukar halaman/i],['word-ke-pdf',/(word|docx?)\b.*\b(ke|jadi|menjadi|to)\s*pdf/i],['pdf-ke-word',/pdf.*\b(ke|jadi|menjadi|to)\s*(word|docx?)\b|edit (isi )?pdf/i],['pdf-ke-jpg',/pdf.*\b(ke|jadi|menjadi|to)\s*(jpe?g|gambar|foto|png)/i],
  ['gambar-ke-pdf',/(foto|gambar|jpe?g|png|webp|hasil foto)/i],['gabung-pdf',/gabung|satukan|jadikan satu|jadi satu|merge/i],['pisah-pdf',/pisah|pecah|split|ambil halaman|potong/i],['hapus-halaman',/hapus|buang|delete/i],
  ['putar-pdf',/putar|miring|terbalik|rotate/i],['kompres-pdf',/kompres|kecil|perkecil|ukuran|\bmb\b|ringan|kurangi|batas upload|terlalu besar/i],['nomor-halaman',/nomor|penomoran/i],['watermark',/watermark|tanda air|\bcap\b|stempel teks/i],
@@ -463,9 +463,10 @@ async function pdfRules(pg,vp){const O=pdfjsLib.OPS,U=pdfjsLib.Util,{fnArray:F,a
         else if(op===O.closePath&&cur&&cur.length)cur.push({...cur[0],c:false})}break}
     case O.stroke:case O.closeStroke:stroke();path=[];break;case O.fill:case O.eoFill:fill();path=[];break;
     case O.fillStroke:case O.eoFillStroke:case O.closeFillStroke:case O.closeEOFillStroke:stroke();path=[];break;case O.endPath:path=[];break}}
-  const join=L=>{L.sort((a,b)=>a[0]-b[0]);const G=[];for(const l of L){const g=G[G.length-1];if(g&&l[0]-g.p<2)g.l.push(l);else G.push({p:l[0],l:[l]})}
-    const out=[];for(const g of G){g.l.sort((a,b)=>a[1]-b[1]);let c=null;for(const l of g.l){if(c&&l[1]<=c[2]+3)c[2]=Math.max(c[2],l[2]);else out.push(c=[g.p,l[1],l[2]])}}return out.filter(l=>l[2]-l[1]>6)};
-  return{H:join(H),V:join(V)}}
+  return{H:joinRules(H),V:joinRules(V)}}
+function joinRules(L,mid){L.sort((a,b)=>a[0]-b[0]);const G=[];for(const l of L){const g=G[G.length-1];if(g&&l[0]-g.p<2)g.l.push(l);else G.push({p:l[0],l:[l]})}
+    if(mid)for(const g of G){let a=0,b=0;for(const l of g.l){a+=l[0]*(l[2]-l[1]);b+=l[2]-l[1]}g.p=a/b}
+    const out=[];for(const g of G){g.l.sort((a,b)=>a[1]-b[1]);let c=null;for(const l of g.l){if(c&&l[1]<=c[2]+3)c[2]=Math.max(c[2],l[2]);else out.push(c=[g.p,l[1],l[2]])}}return out.filter(l=>l[2]-l[1]>6)}
 /* kumpulan garis yang saling menyentuh menjadi kisi tabel */
 function ruleGrids({H,V}){const n=H.length,par=Array.from({length:n+V.length},(_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
   H.forEach((h,i)=>V.forEach((v,j)=>{if(v[0]>h[1]-3&&v[0]<h[2]+3&&h[0]>v[1]-3&&h[0]<v[2]+3)par[find(i)]=find(n+j)}));
@@ -485,8 +486,9 @@ function xlItems(items,vp){const T=[];for(const it of items){if(!it.str||!it.str
     if(Math.abs(m[1])>Math.abs(m[0])){T.push({x:m[4]-s,y:m[5],w:s,s,str:it.str.trim()});continue}
     const u=it.width/it.str.length;for(const q of it.str.matchAll(/\S+(?:\s{1,2}\S+)*/g))T.push({x:m[4]+q.index*u,y:m[5],w:q[0].length*u,s,str:q[0]})}return T}
 function xlLines(T){T=[...T].sort((a,b)=>a.y-b.y||a.x-b.x);const L=[];for(const t of T){const l=L[L.length-1];if(l&&Math.abs(l.y-t.y)<Math.max(l.s,t.s)*.45){l.t.push(t);l.s=Math.max(l.s,t.s)}else L.push({y:t.y,s:t.s,t:[t]})}
-  for(const l of L){l.t.sort((a,b)=>a.x-b.x);l.k=[];let c=null;for(const t of l.t){const g=c?t.x-c.x1:0;if(c&&g<t.s*.9){c.text+=(g>t.s*.18?' ':'')+t.str;c.x1=Math.max(c.x1,t.x+t.w)}else l.k.push(c={x0:t.x,x1:t.x+t.w,text:t.str})}}return L}
+  for(const l of L){l.t.sort((a,b)=>a.x-b.x);l.k=[];let c=null;for(const t of l.t){const g=c?t.x-c.x1:0;if(c&&g<t.s*.9){c.text+=(g>t.s*.18?' ':'')+t.str;if(t.q<c.q)c.q=t.q;c.x1=Math.max(c.x1,t.x+t.w)}else l.k.push(c={x0:t.x,x1:t.x+t.w,text:t.str,q:t.q})}}return L}
 const xlText=T=>xlLines(T).map(l=>l.k.map(c=>c.text).join(' ')).join(' ').replace(/\s+/g,' ').trim();
+const xlQ=T=>T.length&&T[0].q!=null?Math.min(...T.map(t=>t.q)):undefined;
 /* kolom tabel tanpa garis, dari celah kosong yang sejajar */
 function xlCols(lines){const M=lines.filter(l=>l.k.length>1);if(M.length<2)return null;const ch=M.flatMap(l=>l.k),W=Math.ceil(Math.max(...ch.map(c=>c.x1)))+2,n=new Uint16Array(W),on=new Uint8Array(W),a=c=>Math.max(0,Math.floor(c.x0)),b=c=>Math.min(W-1,Math.ceil(c.x1));
   for(const c of ch)for(let x=a(c);x<=b(c);x++)n[x]++;const tol=Math.floor(M.length*.1)||(M.length>=4?1:0);
@@ -500,10 +502,12 @@ function xlNum(s,id){let t=s.trim(),neg=false,cur='',pct=false;const par=/^\((.+
   const sep=/[.,]/.test(t),p=t.split(id?',':'.'),i=p[0].replace(/[.,]/g,''),f=p[1]||'';if(/^0\d/.test(i)||(i+f).length>15||(!sep&&!cur&&!pct&&i.length>9)||(par&&!sep&&!cur))return null;
   let v=+(i+(f?'.'+f:''));if(par||neg)v=-v;const dec=f?'.'+'0'.repeat(Math.min(f.length,10)):'';
   if(pct)return{v:+(v/100).toPrecision(15),f:'0'+dec+'%'};const grp=/[.,]/.test(p[0])||cur;return{v,f:(cur?`"${/^rp|idr/i.test(cur)?'Rp':cur} "`:'')+(grp?'#,##0':'0')+dec}}
-async function pdfToExcel(F,o,P){await need('exceljs');const pdf=await openJs(F[0].buf),n=pdf.numPages,els=[],free=[];let tabs=0;const kosong=[];
-  for(let i=1;i<=n;i++){P(i/n*.8,`Mencari tabel di halaman ${i} dari ${n}`);const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1});let T=xlItems((await pg.getTextContent()).items,vp);
+async function pdfToExcel(F,o,P){const pdf=await openJs(F[0].buf),n=pdf.numPages;return xlBook(n,async i=>{P(i/n*.8,`Mencari tabel di halaman ${i} dari ${n}`);const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1}),T=xlItems((await pg.getTextContent()).items,vp),rules=T.length?await pdfRules(pg,vp):null;pg.cleanup();return{T,rules}},o,P,base(F[0].file.name))}
+/* susun isi halaman (tulisan T + garis) menjadi buku kerja Excel; dipakai PDF ke Excel dan OCR */
+async function xlBook(n,page,o,P,nm,scan){await need('exceljs');const els=[],free=[];let tabs=0,ragu=0;const kosong=[];
+  for(let i=1;i<=n;i++){let{T,rules}=await page(i);
     if(!T.length){kosong.push(i);continue}
-    const grids=[];for(const g of ruleGrids(await pdfRules(pg,vp))){const rest=[],mine=[];
+    const grids=[];for(const g of ruleGrids(rules)){const rest=[],mine=[];
       for(const t of T){const y=t.y-t.s*.3,x=t.x+t.w/2;(x>g.x0-2&&x<g.x1+2&&y>g.y0-1&&y<g.y1+1?mine:rest).push(t)}if(!mine.length)continue;
       const ri=y=>{let r=0;while(r<g.ys.length-2&&y>g.ys[r+1])r++;return r},ci=x=>{let c=0;while(c<g.xs.length-2&&x>g.xs[c+1])c++;return c};
       for(const t of mine){const r=ri(t.y-t.s*.3);let p=t;/* teks yang melewati garis kolom dipotong di spasi terdekat */
@@ -516,30 +520,33 @@ async function pdfToExcel(F,o,P){await need('exceljs');const pdf=await openJs(F[
         if(row.every(c=>c.rs===1)){const ls=row.map(c=>xlLines(c.T)),big=ls.filter(l=>l.length>=2),num=ls.filter(l=>l.length>=2&&l.every(q=>/^[(\-−]?\s*(Rp\.?\s*)?[\d.,]+[)%]?(,-)?$/i.test(q.k.map(c=>c.text).join(' '))));
           if(big.length>=2&&num.length){const ys=[];for(const l of xlLines(row.flatMap(c=>c.T)))ys.push(l.y);base[r]=ys}}
         st.push(st[r]+(base[r]?base[r].length:1))}
-      const rows=Array.from({length:st[R]},()=>[]);for(const c of g.cells){if(base[c.r]){const b=base[c.r],s=b.map(()=>[]);for(const t of c.T){let k=0;b.forEach((y,j)=>{if(Math.abs(y-t.y)<Math.abs(b[k]-t.y))k=j});s[k].push(t)}s.forEach((q,j)=>rows[st[c.r]+j].push({c:c.c,cs:c.cs,rs:1,v:xlText(q)}))}
-        else rows[st[c.r]].push({c:c.c,cs:c.cs,rs:st[c.r+c.rs]-st[c.r],v:xlText(c.T)})}
+      const rows=Array.from({length:st[R]},()=>[]);for(const c of g.cells){if(base[c.r]){const b=base[c.r],s=b.map(()=>[]);for(const t of c.T){let k=0;b.forEach((y,j)=>{if(Math.abs(y-t.y)<Math.abs(b[k]-t.y))k=j});s[k].push(t)}s.forEach((q,j)=>rows[st[c.r]+j].push({c:c.c,cs:c.cs,rs:1,v:xlText(q),q:xlQ(q)}))}
+        else rows[st[c.r]].push({c:c.c,cs:c.cs,rs:st[c.r+c.rs]-st[c.r],v:xlText(c.T),q:xlQ(c.T)})}
       tabs++;grids.push({y:g.y0,p:i,grid:true,nc:g.xs.length-1,rows})}
     grids.sort((a,b)=>a.y-b.y);const L=xlLines(T),seg=Array.from({length:grids.length+1},()=>[]);for(const l of L)seg[grids.filter(g=>g.y<l.y).length].push(l);
     seg.forEach((ls,k)=>{if(ls.length){const gaps=ls.slice(1).map((l,j)=>l.y-ls[j].y).sort((a,b)=>a-b),med=gaps[gaps.length>>1]||0;let cur=null;
-        ls.forEach((l,j)=>{if(!cur||l.y-ls[j-1].y>Math.max(l.s*3,med*2.2)){cur={p:i,lines:[]};els.push(cur);free.push(cur)}cur.lines.push(l)})}if(grids[k])els.push(grids[k])});pg.cleanup()}
-  if(!els.length)throw new Error('PDF ini hasil scan (berupa gambar), jadi tabelnya tidak bisa dibaca langsung. Pakai alat "OCR: scan ke teks" untuk mengambil tulisannya.');
+        ls.forEach((l,j)=>{if(!cur||l.y-ls[j-1].y>Math.max(l.s*3,med*2.2)){cur={p:i,lines:[]};els.push(cur);free.push(cur)}cur.lines.push(l)})}if(grids[k])els.push(grids[k])})}
+  if(!els.length)throw new Error(scan?'Tidak ada teks yang terbaca. Pastikan gambar cukup tajam, terang, dan tidak miring.':'PDF ini hasil scan (berupa gambar), jadi tabelnya tidak bisa dibaca langsung. Pakai alat "OCR: scan ke teks", lalu simpan sebagai Excel.');
   P(.85,'Menyusun kolom');/* tabel tanpa garis yang berlanjut ke halaman berikutnya memakai kolom yang sama */
   let pv=null;for(const b of free){const c=xlCols(b.lines);if(!c)continue;if(pv&&b.p===pv.p+1){const all=pv.g.lines.concat(b.lines),u=xlCols(all);if(u&&u.length>=c.length&&u.length>=pv.g.cols.length){pv.g.lines=all;pv.g.cols=u;b.g=pv.g;pv=b;continue}}b.g={lines:b.lines,cols:c};pv=b;tabs++}
-  for(const b of free){if(b.g){const C=b.g.cols;b.nc=C.length;b.grid=true;b.rows=b.lines.map(l=>{const r={};for(const c of l.k){let k=0,best=-1e9;C.forEach((q,j)=>{const v=Math.min(q[1],c.x1)-Math.max(q[0],c.x0);if(l.k.length>1?v>best:(v>0&&best<=0)||(best<=0&&v>best)){best=v;k=j}});r[k]=r[k]?r[k]+' '+c.text:c.text}const e=Object.entries(r).map(([k,v])=>({c:+k,cs:1,rs:1,v}));if(l.k.length===1)e[0].solo=true;return e});b.bare=true}
-    else b.rows=b.lines.map(l=>l.k.map((c,j)=>({c:j,cs:1,rs:1,v:c.text,solo:l.k.length===1})))}
+  for(const b of free){if(b.g){const C=b.g.cols;b.nc=C.length;b.grid=true;b.rows=b.lines.map(l=>{const r={};for(const c of l.k){let k=0,best=-1e9;C.forEach((q,j)=>{const v=Math.min(q[1],c.x1)-Math.max(q[0],c.x0);if(l.k.length>1?v>best:(v>0&&best<=0)||(best<=0&&v>best)){best=v;k=j}});if(r[k]){r[k].v+=' '+c.text;if(c.q<r[k].q)r[k].q=c.q}else r[k]={v:c.text,q:c.q}}const e=Object.entries(r).map(([k,v])=>({c:+k,cs:1,rs:1,...v}));if(l.k.length===1)e[0].solo=true;return e});b.bare=true}
+    else b.rows=b.lines.map(l=>l.k.map((c,j)=>({c:j,cs:1,rs:1,v:c.text,q:c.q,solo:l.k.length===1})))}
+  if(scan){const cs=els.flatMap(e=>e.rows.flat());let id=0,en=0;for(const c of cs){c.v=c.v.replace(/(\d)\s*([.,])\s*(?=\d)/g,(m,d,p)=>/^[^\p{L}]*$/u.test(c.v.replace(/^\s*Rp/i,''))?d+p:m);const t=c.v.replace(/^\D*/,'').replace(/\D*$/,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d{4,},\d+$/.test(t))id++;else if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$|^\d{4,}\.\d+$/.test(t))en++}
+    const K=id>=en?'.':',',D=K==='.'?',':'.';for(const c of cs){const m=c.v.match(/^(\D*)(\d{1,3}(?:[.,]\d{3}){2,}|\d{1,3}(?:[.,]\d{3})+(?=[.,]\d{2}(?!\d)))([.,]\d{2})?(\D*)$/);if(m&&!/\p{L}/u.test(m[1].replace(/Rp|IDR|USD/i,'')))c.v=m[1]+m[2].replace(/[.,]/g,K)+(m[3]?D+m[3].slice(1):'')+m[4];else if(id!==en)c.v=c.v.replace(/^(\D{0,4}\d{4,})[.,](\d{1,3}\D?)$/,`$1${D}$2`).replace(/^(\d{1,3})[.,](\d{1,2}\s?%)$/,`$1${D}$2`)}}
   const use=o.isi==='tabel'?els.filter(e=>e.grid):els;if(!use.length)throw new Error('Tidak ada tabel yang ditemukan di PDF ini. Pilih "Tabel dan teks" bila ingin semua tulisannya.');
   let id=o.num!=='en';if(o.num==='auto'){let a=0,b=0;for(const e of use)for(const r of e.rows)for(const c of r){const t=c.v.replace(xlCur,'').replace(/[()%\s-]/g,'');if(!/^[\d.,]+$/.test(t))continue;if(/^\d{1,3}(\.\d{3})+,\d+$|^\d{1,3}(\.\d{3}){2,}$|^\d+,\d{1,2}$|^(\d{4,}|0),\d+$/.test(t))a++;else if(/^\d{1,3}(,\d{3})+\.\d+$|^\d{1,3}(,\d{3}){2,}$|^\d+\.\d{1,2}$|^(\d{4,}|0)\.\d+$/.test(t))b++}id=a>=b}
   const wb=new ExcelJS.Workbook();wb.creator='BagusPDF';let ws=null,r=1,wid=[],prev=null,key=null;const done=()=>{if(ws)wid.forEach((w,c)=>{ws.getColumn(c+1).width=Math.min(60,Math.max(6,w+2))})};
   for(const e of use){const k=o.sheet==='halaman'?e.p:1;if(k!==key){done();key=k;ws=wb.addWorksheet(o.sheet==='halaman'?'Halaman '+k:'Hasil');r=1;wid=[];prev=null}
     let rows=e.rows;if(prev){const cont=e.grid&&prev.grid&&e.nc===prev.nc&&e.p!==prev.p&&!!e.bare===!!prev.bare;
       const sig=x=>x.map(c=>c.c+':'+c.v).join('|');if(cont&&!e.bare&&rows.length>1&&rows[0].every(c=>c.rs===1)&&sig(rows[0])===sig(prev.rows[0])&&/[a-z]/i.test(sig(rows[0])))rows=rows.slice(1);if(!cont)r++}
-    rows.forEach((row,i)=>{for(const c of row){const cell=ws.getCell(r+i,c.c+1);if(c.v){const q=o.num==='teks'?null:xlNum(c.v,id);if(q){cell.value=q.v;if(q.f!=='0')cell.numFmt=q.f}else cell.value=c.v;
+    rows.forEach((row,i)=>{for(const c of row){const cell=ws.getCell(r+i,c.c+1);if(c.v){const q=o.num==='teks'?null:xlNum(c.v,id);if(q){cell.value=q.v;if(q.f!=='0')cell.numFmt=q.f}else cell.value=c.v;if(c.q<75){ragu++;cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2B3'}}}
             if(c.cs===1&&!c.solo)wid[c.c]=Math.max(wid[c.c]||0,c.v.length)}
           if(e.grid&&!e.bare){const b={style:'thin',color:{argb:'FFBFBFBF'}};for(let y=0;y<c.rs;y++)for(let x=0;x<c.cs;x++)ws.getCell(r+i+y,c.c+1+x).border={top:b,left:b,bottom:b,right:b};cell.alignment={vertical:'top',wrapText:c.v.length>58}}
           if(c.cs>1||c.rs>1)ws.mergeCells(r+i,c.c+1,r+i+c.rs-1,c.c+c.cs)}});r+=rows.length;prev=e}
-  done();P(.95,'Menyimpan Excel');const buf=await wb.xlsx.writeBuffer(),note=[];note.push(tabs?`${tabs} tabel ditemukan. Cocokkan lagi angkanya dengan PDF asli sebelum dipakai.`:'Tidak ada tabel yang terdeteksi, jadi setiap baris tulisan dimasukkan ke baris Excel.');
-  if(kosong.length)note.push(`Halaman ${kosong.slice(0,8).join(', ')}${kosong.length>8?', …':''} tidak berisi teks (mungkin hasil scan), jadi dilewati.`);
-  return{name:base(F[0].file.name)+'.xlsx',blob:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),info:note.join(' ')}}
+  done();P(.95,'Menyimpan Excel');const buf=await wb.xlsx.writeBuffer(),note=[];note.push(tabs?`${tabs} tabel ditemukan. Cocokkan lagi ${scan?'isi dan angkanya dengan dokumen':'angkanya dengan PDF'} asli sebelum dipakai.`:'Tidak ada tabel yang terdeteksi, jadi setiap baris tulisan dimasukkan ke baris Excel.');
+  if(ragu)note.push(`${ragu} sel berwarna kuning karena OCR kurang yakin; periksa itu lebih dulu.`);
+  if(kosong.length)note.push(`Halaman ${kosong.slice(0,8).join(', ')}${kosong.length>8?', …':''} tidak berisi teks${scan?' yang terbaca':' (mungkin hasil scan)'}, jadi dilewati.`);
+  return{name:nm+'.xlsx',blob:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),info:note.join(' ')}}
 
 /* ---------- Word ke PDF ---------- */
 async function wordToPdf(F,o,P){if(!/\.docx$/i.test(F[0].file.name))throw new Error('Hanya file .docx yang didukung. Buka file .doc di Word, lalu simpan ulang sebagai .docx.');
@@ -957,23 +964,75 @@ async function unlockPdf(F,o,P){P(.2,'Memeriksa kata sandi');let was=true;try{aw
   return{name:base(F[0].file.name)+'-terbuka.pdf',blob:new Blob([r.out],{type:'application/pdf'}),info:was?'Kata sandi dan pembatasan sudah dihapus. PDF ini sekarang bisa dibuka dan diolah dengan alat lain.':'PDF ini ternyata tidak dikunci; salinannya tetap disimpan.'}}
 
 /* ---------- OCR ---------- */
+/* foto/scan tabel: luruskan, cari garis tabel, hapus garisnya, lalu baca tulisannya beserta letaknya */
+function scanSkew(c){const k=Math.min(1,900/c.width),s=cnv(c.width*k,c.height*k),x=s.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(c,0,0,s.width,s.height);const W=s.width,H=s.height,G=scanGray(x.getImageData(0,0,W,H).data),bg=boxm(G,W,H,20),px=[];
+  for(let y=4;y<H-4;y++)for(let X=4;X<W-4;X++)if(G[y*W+X]<bg[y*W+X]*.8)px.push(X,y);if(px.length<400)return 0;
+  const sc=a=>{const t=Math.tan(a),h=new Float32Array(H+400);for(let i=0;i<px.length;i+=2){const y=Math.round(px[i+1]-(px[i]-W/2)*t)+200;if(y>=0&&y<h.length)h[y]++}let v=0;for(let i=1;i<h.length;i++)v+=(h[i]-h[i-1])**2;return v};
+  let best=0,bv=sc(0)*1.02;const go=(m,r,st)=>{for(let d=m-r;d<=m+r+1e-9;d+=st){const v=sc(d*Math.PI/180);if(v>bv){bv=v;best=d}}};go(0,7,.25);go(best,.25,.05);return best*Math.PI/180}
+const scanGray=d=>{const g=new Float32Array(d.length>>2);for(let i=0;i<g.length;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];return g};
+function scanDirs(img){const k=Math.min(1,700/Math.max(img.width,img.height)),c=cnv(img.width*k,img.height*k),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const W=c.width,H=c.height,G=scanGray(x.getImageData(0,0,W,H).data),bg=boxm(G,W,H,16),R=new Float32Array(H),C=new Float32Array(W);
+  for(let y=3;y<H-3;y++)for(let X=3;X<W-3;X++){const i=y*W+X;if(G[i]<bg[i]*.8){R[y]++;C[X]++}}const v=a=>{let s=0;for(let i=1;i<a.length;i++)s+=Math.min(60,Math.abs(a[i]-a[i-1]));return s};return v(R)>=v(C)?[0,180,90,270]:[90,270,0,180]}
+async function scanTable(w,w2,img,deg,prog1,force){const q=deg%180,iw=q?img.height:img.width,ih=q?img.width:img.height,k=Math.min(Math.max(iw,ih)<1800?2:1,3000/Math.max(iw,ih)),c=cnv(iw*k,ih*k),x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;
+  const draw=a=>{x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.translate(W/2,H/2);x.rotate(deg*Math.PI/180-a);x.imageSmoothingQuality='high';x.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k);x.setTransform(1,0,0,1,0,0)};
+  draw(0);const a=scanSkew(c);if(Math.abs(a)>.0015)draw(a);
+  const im=x.getImageData(0,0,W,H),d=im.data,G=scanGray(d),bg=boxm(G,W,H,Math.round(W/50)),D=new Uint8Array(W*H);for(let i=0;i<D.length;i++)D[i]=G[i]<bg[i]*.84?1:0;
+  const u=W/(W>H?842:595),T3=Math.round(3*u),Hs=[],Vs=[];/* u = piksel per pt */
+  /* garis itu tipis di hampir semua titiknya; deretan huruf tidak */
+  const tt=Math.max(3,Math.round(1.4*u)),line=(i,st,nx,n)=>{let thin=0,edge=0;for(let k=0;k<n;k++,i+=nx){const a=D[i-tt*st]||0,b=D[i+tt*st]||0;if(!a&&!b)thin++;else if(a!==b)edge++}return thin>n*.85||edge>n*.85||(nx>1&&thin>n*.6&&n>60*u)};/* edge = tepi blok berwarna */
+  for(let y=1;y<H-1;y++){let s=-1,g=0;for(let X=0;X<=W;X++){const on=X<W&&(D[y*W+X]||D[(y-1)*W+X]||D[(y+1)*W+X]);if(on){if(s<0)s=X;g=0}else if(s>=0&&(++g>2||X===W)){const e=X-g;if(e-s>20*u&&line(y*W+s,W,1,e-s))Hs.push([y/u,s/u,e/u]);s=-1}}}
+  for(let X=1;X<W-1;X++){let s=-1,g=0;for(let y=0;y<=H;y++){const on=y<H&&(D[y*W+X]||D[y*W+X-1]||D[y*W+X+1]);if(on){if(s<0)s=y;g=0}else if(s>=0&&(++g>2||y===H)){if(y-g-s>9*u&&line(s*W+X,1,W,y-g-s))Vs.push([X/u,s/u,(y-g)/u]);s=-1}}}
+  const hl=joinRules(Hs,1),near=(v,y)=>hl.some(l=>Math.abs(l[0]-y)<5&&l[1]<v[0]+4&&l[2]>v[0]-4),vl=joinRules(Vs,1).filter(v=>v[2]-v[1]>60||(near(v,v[1])&&near(v,v[2])));
+  /* garis yang samar atau di baris berlatar gelap: disambung bila searah dengan garis yang sudah pasti */
+  const fill=(A,B,nx,st,lim,len,maxd)=>{const add=[],f=tt+2,avg=(p,q0,q1)=>{let s=0;for(let q=q0;q<q1;q++)s+=G[q*nx+p*st];return s/(q1-q0)};
+    for(const v of A){if(v[2]-v[1]<60)continue;const x=Math.round(v[0]*u);if(x<f+5||x>lim-f-6)continue;const ys=B.filter(l=>l[2]-l[1]>60&&l[1]<v[0]+4&&l[2]>v[0]-4).map(l=>l[0]);
+      for(let i=1;i<ys.length;i++){const a=ys[i-1],b=ys[i],m=(a+b)/2;if(b-a<6||b-a>maxd||A.some(o=>Math.abs(o[0]-v[0])<3&&o[1]<=m&&o[2]>=m))continue;
+        const y0=Math.round((a+.9)*u),y1=Math.min(len,(b-.9)*u),dark=avg(x-f,y0,y1|0)<150,sz=Math.max(2,Math.round((dark?2.5:1.4)*u)),n=Math.floor((y1-y0)/sz),d=dark?3:8;if(n<2)continue;
+        let ok=false;for(let k=-4;k<=4&&!ok;k++){let up=0,dn=0;for(let j=0;j<n;j++){const p=y0+j*sz,c=avg(x+k,p,p+sz),L=c-avg(x+k-f,p,p+sz),R=c-avg(x+k+f,p,p+sz);if(L>d&&R>d)up++;else if(L<-d&&R<-d)dn++}ok=Math.max(up,dn)>=n*(dark?.8:.95)}if(ok)add.push([v[0],a,b])}}
+    if(add.length){const all=joinRules([...A,...add]);A.length=0;A.push(...all)}};
+  fill(vl,hl,W,1,W,H,80);fill(hl,vl,1,W,H,W,400);fill(vl,hl,W,1,W,H,80);
+  /* hapus garis tipis saja; huruf yang menyentuh garis dibiarkan */
+  const wipe=(i,st,n)=>{let a0=0,b0=0;while(a0<T3&&D[i-(a0+1)*st])a0++;while(b0<T3&&D[i+(b0+1)*st])b0++;if(a0+b0+1<=T3)for(let j=-a0-1;j<=b0+1;j++){const p=i+j*st;if(p>=0&&p<D.length)n.push(p)}},rm=[];
+  const R=Math.ceil(.8*u);for(const l of hl){const y0=Math.round(l[0]*u);for(let X=Math.max(0,Math.round(l[1]*u));X<Math.min(W,l[2]*u);X++)for(let y=Math.max(1,y0-R);y<=Math.min(H-2,y0+R);y++)if(D[y*W+X])wipe(y*W+X,W,rm)}
+  for(const l of vl){const x0=Math.round(l[0]*u);for(let y=Math.max(0,Math.round(l[1]*u));y<Math.min(H,l[2]*u);y++)for(let X=Math.max(1,x0-R);X<=Math.min(W-2,x0+R);X++)if(D[y*W+X])wipe(y*W+X,1,rm)}
+  for(const p of rm){const v=Math.min(255,bg[p]*1.03);d[p*4]=d[p*4+1]=d[p*4+2]=v}x.putImageData(im,0,0);
+  /* kontras dirapikan terhadap terang setempat; sel berlatar gelap dibalik */
+  const B1=u>2?boxm(scanGray(d),W,H,1):scanGray(d),T=[],read=async(x0,y0,x1,y1,z=1,wk=w,out=T)=>{x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));x1=Math.min(W,Math.round(x1));y1=Math.min(H,Math.round(y1));const cw=x1-x0,ch=y1-y0;if(cw<6||ch<6)return null;
+    const o=new ImageData(cw,ch);let n=0,dk=0;const hist=new Uint32Array(256);for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const p=y*W+X;if(D[p])dk++;hist[B1[p]&255]++}let md=0;for(let q=0;q<cw*ch/2;md++)q+=hist[md];const inv=md<110||dk>cw*ch*.5;
+    for(let y=0;y<ch;y++)for(let X=0;X<cw;X++){const p=(y+y0)*W+X+x0;let v=inv?(255-B1[p])/(255-md):B1[p]/Math.max(1,bg[p]);v=Math.max(0,Math.min(1,(v-.45)/.45));if(v<.6)n++;const j=(y*cw+X)*4;o.data[j]=o.data[j+1]=o.data[j+2]=v*255;o.data[j+3]=255}
+    if(n<u*u*.8)return null;const pad=12,q=cnv(cw*z+2*pad,ch*z+2*pad),qx=q.getContext('2d');qx.fillStyle='#fff';qx.fillRect(0,0,q.width,q.height);if(z===1)qx.putImageData(o,pad,pad);else{const t=cnv(cw,ch);t.getContext('2d').putImageData(o,0,0);qx.imageSmoothingQuality='high';qx.drawImage(t,pad,pad,cw*z,ch*z);t.width=t.height=0}const{data}=await wk.recognize(q);q.width=q.height=0;let sum=0,cnt=0;
+    for(const l of data.lines||[]){const ws=l.words.filter(t=>(t.text=t.text.replace(/^[|¦]+|[|¦]+$/g,'').trim())&&!(!/[\p{L}\p{N}%]/u.test(t.text)&&t.confidence<80)&&t.confidence>=15);if(!ws.length)continue;const hs=ws.map(t=>{const k=t.text,up=/[A-Z0-9bdfhkltij%()\/]/.test(k),dn=/[gjpqy,()]/.test(k);return(t.bbox.y1-t.bbox.y0)/(up?dn?.92:.73:dn?.74:.54)}).sort((m,n)=>m-n),s=Math.max(4,hs[hs.length>>1]/u),B=l.baseline,sl=B&&B.x1>B.x0?(B.y1-B.y0)/(B.x1-B.x0):0;
+      for(const t of ws){const m=(t.bbox.x0+t.bbox.x1)/2,y=B&&Math.abs(sl)<.05?B.y0+(m-B.x0)*sl:t.bbox.y1;sum+=t.confidence;cnt++;out.push({x:((t.bbox.x0-pad)/z+x0)/u,y:Math.max(y0/u+s/z*.5,Math.min(y1/u,((y-pad)/z+y0)/u)),w:(t.bbox.x1-t.bbox.x0)/z/u,s:s/z,str:t.text.trim(),q:t.confidence})}}
+    return{sum,cnt,n}};
+  /* angka dibaca dua kali dengan ukuran berbeda; kalau tidak sama, ditandai ragu */
+  const dg=s=>s.replace(/\D/g,''),read2=async(x0,y0,x1,y1,z=1)=>{const i=T.length,B=[],z2=z>1?z*.75:1.5,par=w2!==w,[a]=await Promise.all([read(x0,y0,x1,y1,z),par?read(x0,y0,x1,y1,z2,w2,B):0]);if(!a||!T.slice(i).some(t=>/\d/.test(t.str)))return a;const j=T.length;if(!par)await read(x0,y0,x1,y1,z2,w,B);
+    for(let k=i;k<j;k++){const t=T[k];if(!/\d/.test(t.str))continue;const b=B.filter(o=>Math.abs(o.y-t.y)<t.s*.6&&Math.min(o.x+o.w,t.x+t.w)-Math.max(o.x,t.x)>.5*Math.min(o.w,t.w)),s=b.map(o=>o.str).join('');if(dg(s)===dg(t.str))continue;if(b.length===1&&b[0].q>t.q+5)t.str=s;t.q=Math.min(t.q,50)}return a};
+  const rules={H:hl,V:vl},done=[];let sum=0,cnt=0,k1=0;const add=r=>{if(r){sum+=r.sum;cnt+=r.cnt;if(r.cnt)k1++}},/* arah salah menghasilkan banyak huruf lepas, jadi kata utuh ikut dinilai */
+  score=()=>{let a=0,b=0;for(const t of T){const n=(t.str.match(/[\p{L}\p{N}]/gu)||[]).length;b+=Math.max(1,t.str.length);if(n>=3)a+=n}return cnt?sum/cnt*(.4+.6*Math.min(1,a/b)):0},res=()=>({T,rules,conf:score(),text:xlLines(T).map(l=>l.k.map(c=>c.text).join('\t')).join('\n')});
+  const gr=ruleGrids(rules).filter(g=>{const x=(g.x0+g.x1)/2,y=(g.y0+g.y1)/2;if(done.some(b=>x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1))return false;done.push(g);return true}),tot=gr.reduce((a,g)=>a+g.cells.length,0)*1.25+1;let at=0;
+  for(const g of gr){for(const e of g.cells){prog1(at++/tot);const bx=[g.xs[e.c]*u+.4*u,g.ys[e.r]*u+.8*u,g.xs[e.c+e.cs]*u-.4*u,g.ys[e.r+e.rs]*u-.8*u];let q=await read2(...bx);for(const z of[1.6,2.4,.7])if(q&&!q.cnt)q=await read2(...bx,z);if(q&&!q.cnt&&q.n>6*u*u)T.push({x:(bx[0]+bx[2])/2/u-2,y:(bx[1]+bx[3])/2/u+3,w:4,s:8,str:'?',q:0});add(q);if(!force&&k1>=8&&score()<45){c.width=c.height=0;return res()}}
+    for(let y=Math.max(0,Math.floor((g.y0-1.5)*u));y<Math.min(H,(g.y1+1.5)*u);y++)for(let X=Math.max(0,Math.floor((g.x0-1.5)*u));X<Math.min(W,(g.x1+1.5)*u);X++){const p=y*W+X;B1[p]=bg[p]=255}}
+  /* sisanya dibaca per baris tulisan; tulisan kecil diperbesar */
+  const ink=y=>{let n=0;for(let X=0;X<W;X++){const p=y*W+X;if(B1[p]<bg[p]*.75)n++}return n>=Math.max(2,u*.8)},bands=[];let b0=-1,gap=0;for(let y=0;y<=H;y++){if(y<H&&ink(y)){if(b0<0)b0=y;gap=0}else if(b0>=0&&(++gap>1.2*u||y===H)){if(y-gap-b0>2.5*u)bands.push([b0,y-gap+1]);b0=-1;gap=0}}
+  for(let i=0;i<bands.length;i++){prog1((at+(tot-at)*i/bands.length)/tot);const[y0,y1]=bands[i],hh=y1-y0;add(await read2(0,y0-1.5*u,W,y1+1.5*u,hh<44?Math.min(3,44/hh):1));if(!force&&k1>=8&&score()<45)break}c.width=c.height=0;return res()}
 async function ocr(F,o,P){await need('tess');const src=[];
   for(const f of F){if(/\.pdf$/i.test(f.file.name)||f.file.type==='application/pdf'){let pdf;try{pdf=await openJs(f.buf)}catch(e){throw new Error(`${f.file.name}: ${e.message}`)}for(let i=1;i<=pdf.numPages;i++)src.push({pdf,i})}else src.push({file:f.file})}
   const N=src.length;if(N>60)throw new Error(`Terlalu banyak halaman (${N}). OCR dibatasi 60 halaman sekali proses; pisahkan PDF dulu.`);
   let cur=0,w;P(.01,'Menyiapkan OCR dan mengunduh data bahasa (hanya sekali)…');
-  try{w=await Tesseract.createWorker(o.lang.split('+'),1,{logger:m=>{if(m&&m.status==='recognizing text')P((cur+(m.progress||0))/N*.95,`Membaca teks halaman ${cur+1} dari ${N}`)}})}
+  try{w=await Tesseract.createWorker(o.lang.split('+'),1,{logger:m=>{if(m&&m.status==='recognizing text'&&o.out!=='xlsx')P((cur+(m.progress||0))/N*.95,`Membaca teks halaman ${cur+1} dari ${N}`)}})}
   catch(e){throw new Error('Mesin OCR gagal dimuat. Periksa koneksi internet, lalu coba lagi.')}
-  const texts=[];
+  const texts=[],tabel=o.out==='xlsx',hal=[];let w2=w;if(tabel){await w.setParameters({tessedit_pageseg_mode:'6'});if((navigator.hardwareConcurrency||2)>=4)try{w2=await Tesseract.createWorker(o.lang.split('+'));await w2.setParameters({tessedit_pageseg_mode:'6'})}catch(e){w2=w}}
   try{for(const s of src){P(cur/N*.95,`Membaca teks halaman ${cur+1} dari ${N}`);let img;
-      if(s.pdf)img=await render(await s.pdf.getPage(s.i),2.2);else{try{const b=await createImageBitmap(s.file),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0);img=c}catch(e){throw new Error(`Gambar "${s.file.name}" tidak bisa dibaca. Gunakan JPG atau PNG.`)}}
+      if(s.pdf)img=await render(await s.pdf.getPage(s.i),tabel?3:2.2);else{try{const b=await createImageBitmap(s.file),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0);img=c}catch(e){throw new Error(`Gambar "${s.file.name}" tidak bisa dibaca. Gunakan JPG atau PNG.`)}}
+      if(tabel){let best=null;const dirs=scanDirs(img);for(const deg of dirs){const q=await scanTable(w,w2,img,deg,p=>P((cur+p)/N*.95));if(!best||q.conf>best.conf+10)best={...q,deg};if(best.conf>=65)break}if(best.conf<50)best=await scanTable(w,w2,img,best.deg,p=>P((cur+p)/N*.95),true);hal.push(best);texts.push(best.text);img.width=img.height=0;cur++;continue}
       let{data}=await w.recognize(img);
       if((data.confidence||0)<55)for(const deg of[90,270,180]){const r=document.createElement('canvas'),q=deg%180;r.width=q?img.height:img.width;r.height=q?img.width:img.height;const x=r.getContext('2d');
         x.translate(r.width/2,r.height/2);x.rotate(deg*Math.PI/180);x.drawImage(img,-img.width/2,-img.height/2);const alt=(await w.recognize(r)).data;r.width=r.height=0;if((alt.confidence||0)>(data.confidence||0)+10)data=alt;if((data.confidence||0)>=70)break}
       texts.push(String(data.text||'').replace(/[ \t]+\n/g,'\n').trim());img.width=img.height=0;cur++}}
-  finally{try{await w.terminate()}catch(e){}}
+  finally{try{await w.terminate()}catch(e){}if(w2!==w)try{await w2.terminate()}catch(e){}}
   if(!texts.some(t=>t))throw new Error('Tidak ada teks yang terbaca. Pastikan gambar cukup tajam, terang, dan tidak miring.');
   const nm=base(F[0].file.name)+'-ocr',preview=texts.map((t,k)=>N>1?`— Halaman ${k+1} —\n${t}`:t).join('\n\n'),info=`${N} halaman dibaca. Periksa kembali hasilnya karena OCR bisa salah membaca huruf, terutama pada foto buram.`;
   if(o.out==='txt')return{name:nm+'.txt',blob:new Blob([preview],{type:'text/plain;charset=utf-8'}),preview,info};
+  if(tabel)return{...await xlBook(N,i=>hal[i-1],{isi:'semua',sheet:'satu',num:'auto'},P,nm,true),preview};
   P(.97,'Menyusun dokumen Word');await need('docx');const D=docx,kids=[];
   texts.forEach((t,k)=>{const ps=t.split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);(ps.length?ps:['']).forEach((p,j)=>kids.push(new D.Paragraph({pageBreakBefore:k>0&&j===0,spacing:{after:160},children:[new D.TextRun(p)]})))});
   return{name:nm+'.docx',blob:await D.Packer.toBlob(new D.Document({creator:'BagusPDF',styles:{default:{document:{run:{font:'Calibri',size:24}}}},sections:[{children:kids}]})),preview,info}}
@@ -1281,7 +1340,7 @@ const TOOLS=[
   note:'Mode teks meniru paragraf, rata tengah, dan ukuran huruf, tetapi gambar dan garis tabel tidak ikut. PDF hasil scan otomatis disimpan sebagai gambar halaman.'},
  {id:'pdf-ke-excel',g:'konv',name:'PDF ke Excel',desc:'Ambil tabel dari PDF menjadi Excel (.xlsx), angkanya siap dihitung.',acc:'pdf',accL:'File PDF',libs:['pdfjs','exceljs'],run:pdfToExcel,
   opts:[sel('isi','Yang diambil',[['semua','Tabel dan teks'],['tabel','Tabel saja']]),sel('sheet','Susunan lembar',[['satu','Semua halaman di satu lembar'],['halaman','Satu lembar per halaman']]),sel('num','Format angka di PDF',[['auto','Deteksi otomatis'],['id','Indonesia (1.234,56)'],['en','Inggris (1,234.56)'],['teks','Jangan ubah, simpan sebagai teks']])],
-  note:'Tabel bergaris paling akurat. Tabel tanpa garis ditebak dari jarak antarkolom, jadi periksa hasilnya. Tanggal, NIK, nomor HP, dan nomor panjang disimpan sebagai teks agar tidak berubah. PDF hasil scan belum bisa; pakai OCR.'},
+  note:'Tabel bergaris paling akurat. Tabel tanpa garis ditebak dari jarak antarkolom, jadi periksa hasilnya. Tanggal, NIK, nomor HP, dan nomor panjang disimpan sebagai teks agar tidak berubah. Untuk PDF hasil scan, pakai OCR lalu simpan sebagai Excel.'},
  {id:'word-ke-pdf',g:'konv',name:'Word ke PDF',desc:'Ubah dokumen Word (.docx) menjadi PDF yang rapi.',acc:'docx',accL:'File Word .docx',libs:['mammoth','pdfmake'],run:wordToPdf,
   opts:[sel('size','Ukuran kertas',[['A4','A4'],['F4','F4 / Folio'],['LETTER','Letter']]),sel('margin','Margin',[['72','Normal (2,54 cm)'],['85','Lebar (3 cm)'],['42','Sempit (1,5 cm)']]),sel('fs','Ukuran huruf isi',[['12','12 pt'],['11','11 pt'],['10','10 pt']]),sel('align','Perataan paragraf',[['justify','Rata kiri-kanan'],['left','Rata kiri']])],
   note:'Judul, paragraf, tebal/miring, daftar, tabel, dan gambar ikut. Jenis huruf, header/footer, dan kolom koran disederhanakan. File .doc lama perlu disimpan ulang sebagai .docx dulu.'},
@@ -1297,9 +1356,9 @@ const TOOLS=[
   opts:[sel('look','Tampilan',[['warna','Scan berwarna'],['bw','Scan hitam putih'],['foto','Foto asli']]),sel('size','Ukuran halaman',[['A4','A4'],['F4','F4 / Folio'],['fit','Sesuai ukuran gambar']]),sel('margin','Margin',[['0','Tanpa margin'],['20','Kecil'],['40','Besar']])],note:'Tepi kertas dicari otomatis. Bila kurang pas, tekan Atur tepi. Untuk foto biasa (bukan dokumen), pilih Foto asli.'},
  {id:'pdf-ke-jpg',g:'konv',name:'PDF ke JPG',desc:'Simpan setiap halaman PDF sebagai gambar.',acc:'pdf',accL:'File PDF',libs:['pdfjs'],run:pdfToImg,
   opts:[sel('fmt','Format',[['jpg','JPG'],['png','PNG']]),sel('q','Kualitas',[['2','Normal (144 dpi)'],['3','Tinggi (216 dpi)'],['1.25','Hemat (90 dpi)']])],note:'Bila lebih dari satu halaman, semua gambar dikemas dalam satu file ZIP.'},
- {id:'ocr',g:'konv',name:'OCR: scan ke teks',desc:'Ubah PDF hasil scan atau foto dokumen menjadi teks yang bisa diedit.',acc:'pdfimg',accL:'PDF hasil scan atau foto JPG/PNG, bisa banyak',multi:true,libs:['tess'],run:ocr,
-  opts:[sel('lang','Bahasa dokumen',[['ind+eng','Indonesia + Inggris'],['ind','Indonesia'],['eng','Inggris']]),sel('out','Simpan sebagai',[['docx','Word (.docx)'],['txt','Teks biasa (.txt)']])],
-  note:'Saat pertama dipakai, OCR mengunduh data bahasa sekitar 1–3 MB. Hasil terbaik dari scan yang tajam dan lurus. Tata letak, tabel, dan gambar tidak ikut; hanya teksnya. Maksimal 60 halaman sekali proses.'},
+ {id:'ocr',g:'konv',name:'OCR: scan ke teks',desc:'Ubah PDF hasil scan atau foto dokumen menjadi Word, Excel, atau teks yang bisa diedit.',acc:'pdfimg',accL:'PDF hasil scan atau foto JPG/PNG, bisa banyak',multi:true,libs:['tess'],run:ocr,
+  opts:[sel('lang','Bahasa dokumen',[['ind+eng','Indonesia + Inggris'],['ind','Indonesia'],['eng','Inggris']]),sel('out','Simpan sebagai',[['docx','Word (.docx)'],['xlsx','Excel (.xlsx), untuk tabel'],['txt','Teks biasa (.txt)']])],
+  note:'Saat pertama dipakai, OCR mengunduh data bahasa sekitar 1–3 MB. Hasil terbaik dari scan yang tajam dan lurus. Untuk foto atau scan tabel, simpan sebagai Excel. Di Word dan teks biasa, hanya tulisannya yang ikut. Maksimal 60 halaman sekali proses.'},
  {id:'gabung-pdf',g:'atur',name:'Gabung PDF',desc:'Satukan beberapa PDF menjadi satu file sesuai urutan Anda.',acc:'pdf',accL:'File PDF, bisa banyak',multi:true,min:2,libs:['pdflib'],run:merge},
  {id:'pisah-pdf',g:'atur',name:'Pisah PDF',desc:'Pecah PDF per halaman atau ambil halaman tertentu.',acc:'pdf',accL:'File PDF',th:'view',libs:['pdflib','pdfjs'],run:split,
   opts:[sel('mode','Cara memisah',[['rentang','Setiap rentang jadi satu PDF'],['satu','Ambil halaman tertentu jadi satu PDF'],['per','Setiap halaman jadi PDF sendiri']]),{k:'r',l:'Nomor halaman',t:'text',ph:'contoh: 1-3, 5, 8-10'}],
